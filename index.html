@@ -1441,7 +1441,7 @@ function buildHolograms(){
   if(holoGroup){ scene.remove(holoGroup); holoGroup=null; }
   holoFigs=[]; holoActive=-1;
   var CH=(D.chars||[]); if(!CH.length||!floorMesh||!P.regions.length) return;
-  var sz=floorSize(), sc=P.portrait?0.40:0.58;
+  var sz=floorSize(), sc=P.portrait?0.34:0.55;
   holoGroup=new THREE.Group(); scene.add(holoGroup);
   var mat=holoMat(0.30);
   CH.forEach(function(ch,idx){
@@ -1453,14 +1453,25 @@ function buildHolograms(){
     var v=new THREE.Vector3(lx,-ly,0); floorMesh.localToWorld(v);
     // push slightly outward from floor centre
     var dx=v.x-0, dz=v.z-1.5, dl=Math.sqrt(dx*dx+dz*dz)||1;
-    v.x+=dx/dl*0.95*sc; v.z+=dz/dl*0.95*sc;
+    v.x+=dx/dl*1.25*sc; v.z+=dz/dl*1.25*sc;
     var fg=new THREE.Group(); fg.position.set(v.x,0.05,v.z); fg.scale.setScalar(sc);
     var body=new THREE.Group();
-    var headM=edges(new THREE.SphereGeometry(0.085,7,5),mat); headM.position.y=1.03; body.add(headM);
-    var torso=edges(new THREE.CylinderGeometry(0.095,0.125,0.38,6),mat); torso.position.y=0.80; body.add(torso);
-    var hips=edges(new THREE.BoxGeometry(0.20,0.09,0.12),mat); hips.position.y=0.60; body.add(hips);
-    [-0.055,0.055].forEach(function(x){ var leg=edges(new THREE.CylinderGeometry(0.045,0.04,0.56,5),mat); leg.position.set(x,0.29,0); body.add(leg); });
-    [-0.17,0.17].forEach(function(x){ var arm=edges(new THREE.CylinderGeometry(0.038,0.032,0.40,5),mat); arm.position.set(x,0.80,0); arm.rotation.z=x>0?-0.12:0.12; body.add(arm); });
+    function box(w,h,d,x,y,z){ var m=edges(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x||0,y||0,z||0); body.add(m); return m; }
+    // head + neck
+    var headM=edges(new THREE.SphereGeometry(0.088,8,6),mat); headM.position.y=1.10; body.add(headM);
+    box(0.055,0.05,0.055,0,1.005,0);                 // neck
+    box(0.30,0.07,0.13,0,0.945,0);                    // shoulders
+    box(0.26,0.30,0.13,0,0.79,0);                     // chest
+    box(0.21,0.13,0.12,0,0.585,0);                    // waist
+    [-0.175,0.175].forEach(function(x){
+      box(0.075,0.26,0.075,x,0.80,0);                 // upper arm
+      box(0.065,0.24,0.065,x*1.02,0.545,0.01);        // forearm
+    });
+    [-0.075,0.075].forEach(function(x){
+      box(0.095,0.30,0.095,x,0.37,0);                 // thigh
+      box(0.085,0.26,0.085,x,0.13,0);                 // shin
+      box(0.10,0.05,0.16,x,0.02,0.03);                // foot
+    });
     fg.add(body);
     var propKind=(ch.prop==='none')?'eye':ch.prop;
     fg.add(holoProp(propKind,mat));
