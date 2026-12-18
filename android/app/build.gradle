@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.seemoova.maqam'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.seemoova.maqam"
+        minSdk 23
+        targetSdk 34
+        versionCode 3
+        versionName "1.0.2"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("../keystore.jks")
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: "MaqamHarf2026!"
+            keyAlias System.getenv("KEY_ALIAS") ?: "maqam"
+            keyPassword System.getenv("KEY_PASSWORD") ?: "MaqamHarf2026!"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    packagingOptions { resources.excludes += ['META-INF/*'] }
+}
+
+dependencies { implementation 'androidx.appcompat:appcompat:1.7.0' }
