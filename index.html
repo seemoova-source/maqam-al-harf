@@ -340,7 +340,7 @@ function playClip(ni,ci){
 
 /* ---------- overlays ---------- */
 function ovOpen(id){ var el=document.getElementById(id); if(el)el.classList.add('on'); }
-function ovClose(id){ var el=document.getElementById(id); if(el)el.classList.remove('on'); }
+function ovClose(id){ var el=document.getElementById(id); if(el)el.classList.remove('on'); if(id==='reader'&&typeof clearNovelMood==='function') clearNovelMood(); }
 function closeAll(){ ['reader','search','about','quote','gov','moodOv','floorOv','name'].forEach(ovClose); }
 document.addEventListener('click',function(e){
   var c=e.target.closest?e.target.closest('[data-close]'):null;
@@ -437,6 +437,7 @@ function openShort(sid,title){
 }
 function openReader(ni,ci,ratio){
   ni=Math.max(0,Math.min(NOV.length-1,ni||0));
+  if(typeof setNovelMood==='function') setNovelMood(ni);
   var n=NOV[ni]; ci=Math.max(0,Math.min(n.chapters.length-1,ci||0));
   readerState={ni:ni,ci:ci};
   var ch=n.chapters[ci];
@@ -1862,9 +1863,51 @@ function applyPhase(){
   if(hallLights.warm1){ hallLights.warm1.color.setHex(cfg.warm); hallLights.warm1.intensity=cfg.warmI; }
   if(hallLights.warm2){ hallLights.warm2.color.setHex(cfg.warm); hallLights.warm2.intensity=cfg.warmI; }
   if(hallLights.holo) hallLights.holo.intensity=cfg.holoI;
+  moodTint();
   var h=cairoNow(), hh=Math.floor(h), mm=Math.round((h-hh)*60);
   $('#phaseLbl').textContent='الإضاءة: '+PHASE_AR[p]+' · '+(hh%12===0?12:hh%12)+':'+pad2(mm)+' '+(hh<12?'ص':'م')+(phasePref==='auto'?'':' (يدوي)');
 }
+
+/* ---------- per-novel hall mood ---------- */
+var novelMood=-1;
+var MOOD_T=[
+ {amb:0x6a4a26,hemi:0x4a3418,warm:0xffa860,fog:0x140d06}, // 0 وادي السراج — طين ودفا
+ {amb:0x2a2a3a,hemi:0x1c1c28,warm:0x9aa8ff,fog:0x05050a}, // 1 الورقة السوداء — حبر
+ {amb:0x6a6050,hemi:0x4a4438,warm:0xffd0a0,fog:0x100e0a}, // 2 قلم وألم — ورق ودخان
+ {amb:0x7a5220,hemi:0x4e3414,warm:0xffc060,fog:0x120c04}, // 3 إثار — نحاس قديم
+ {amb:0x3a2a6a,hemi:0x2a1e4a,warm:0xb090ff,fog:0x0a0616}, // 4 مملكة ما وراء الزمن — نيلي
+ {amb:0x4a2a7a,hemi:0x321c52,warm:0xc89aff,fog:0x0c0618}, // 5 أغنية الأثير — أثيري
+ {amb:0x4a5258,hemi:0x323a40,warm:0xc8d8e0,fog:0x0a0e10}, // 6 وصف الصمت — رمادي
+ {amb:0x4a5258,hemi:0x323a40,warm:0xc8d8e0,fog:0x0a0e10}, // 7 وصف الصمت (كتاب ياسين)
+ {amb:0x2a3a4a,hemi:0x1c2836,warm:0x88c8ff,fog:0x05090c}, // 8 قاتل الخلود — فولاذ
+ {amb:0x2a3a5a,hemi:0x1c2840,warm:0x9ac8ff,fog:0x04070e}, // 9 عهد الأبدية — جليد
+ {amb:0x7a5a20,hemi:0x503c12,warm:0xffd070,fog:0x120d04}, // 10 حكاية نوح — ذهب
+ {amb:0x3a4a44,hemi:0x263430,warm:0xa8e0d0,fog:0x060c0a}, // 11 الغرفة ١٩ — باهت بارد
+ {amb:0x6a4a30,hemi:0x48301e,warm:0xffb880,fog:0x0f0a06}, // 12 البيت — طوبي
+ {amb:0x2a4a52,hemi:0x1c343a,warm:0x80d8e0,fog:0x050c0e}  // 13 رحلة بلا خريطة — فيروزي
+];
+function moodTint(){
+  if(novelMood<0) return;
+  var m=MOOD_T[novelMood]; if(!m) return;
+  if(hallLights.amb) hallLights.amb.color.setHex(m.amb);
+  if(hallLights.hemi) hallLights.hemi.color.setHex(m.hemi);
+  if(hallLights.warm1) hallLights.warm1.color.setHex(m.warm);
+  if(hallLights.warm2) hallLights.warm2.color.setHex(m.warm);
+  if(scene.fog) scene.fog.color.setHex(m.fog);
+  candleObjs.forEach(function(o){ o.candles.forEach(function(c){ if(c.flame&&c.flame.material) c.flame.material.color.setHex(m.warm); }); });
+  if(glowMesh&&glowMesh.material&&glowMesh.material.color) glowMesh.material.color.setHex(m.warm);
+}
+function setNovelMood(ni){
+  novelMood=ni; applyPhase();
+  toast('جو القاعة بقى على مزاج «'+NOV[ni].title+'»');
+}
+function clearNovelMood(){
+  if(novelMood<0) return;
+  novelMood=-1; applyPhase();
+  if(scene.fog) scene.fog.color.setHex(0x090603);
+  if(glowMesh&&glowMesh.material&&glowMesh.material.color) glowMesh.material.color.setHex(0xffffff);
+}
+
 function cyclePhase(){
   phasePref = phasePref==='auto' ? 'day' : phasePref==='day' ? 'night' : 'auto';
   sset('holo-phase-v1',phasePref);
