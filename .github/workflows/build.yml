@@ -19,11 +19,12 @@ jobs:
           set -e
           mkdir -p android/app/src/main/assets
           cp index.html android/app/src/main/assets/index.html
-          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p android/app/src/main/res/mipmap-$d; done
-          python3 -m pip install --quiet --disable-pip-version-check pillow
-          python3 -c "from PIL import Image; im=Image.open('icon-512.png').convert('RGBA'); [im.resize((s,s), Image.LANCZOS).save('android/app/src/main/res/mipmap-%s/ic_launcher.png'%d) for d,s in {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}.items()]"
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p android/app/src/main/res/mipmap-$d
+            cp android-icons/ic_launcher-$d.png android/app/src/main/res/mipmap-$d/ic_launcher.png
+          done
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/keystore.jks
-          ls -la android/keystore.jks android/app/src/main/assets/index.html
+          ls -la android/keystore.jks android/app/src/main/assets/index.html android/app/src/main/res/mipmap-xxxhdpi/
       - name: Build release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
