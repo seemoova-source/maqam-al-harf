@@ -42,7 +42,8 @@ jobs:
       - name: Show build error
         if: failure()
         run: |
-          echo "::error file=android/build.log::$(tail -c 900 /tmp/build.log | tr '\n' '|')"
+          echo "::error file=android/build.log::$(grep -A10 'What went wrong' /tmp/build.log | head -22 | tr '\n' '|' | cut -c1-900)"
+          echo "::error file=android/build.log::$(grep -iE 'error:|failed to|not found' /tmp/build.log | head -6 | tr '\n' '|' | cut -c1-900)"
       - name: Rename APK
         run: cp android/app/build/outputs/apk/release/app-release.apk "MaqamAlHarf-1.0.2.apk"
       - uses: actions/upload-artifact@v4
