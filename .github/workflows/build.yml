@@ -1,4 +1,6 @@
 name: build-android-windows
+permissions:
+  contents: write
 on:
   push:
     branches: [ main ]
@@ -13,7 +15,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls $ANDROID_HOME || true
       - name: Prepare assets and icons
         run: |
           set -e
