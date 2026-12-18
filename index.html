@@ -1051,7 +1051,7 @@ function buildHall(){
   // shelves both sides
   var spineGeo=new THREE.BoxGeometry(0.075,0.26,0.19);
   var spineMat=new THREE.MeshStandardMaterial({roughness:.75,metalness:.08,vertexColors:false});
-  var palette=[0x7a1f1f,0x1f3a5a,0x2f4a2a,0x6a4a1a,0x4a1f3a,0x1f4a4a,0x8a6a2a,0x3a2a5a,0x5a2a1a,0x2a3a3a];
+  var palette=[0x6e2b26,0x2b3f5c,0x3c4a2c,0x7a5a2e,0x4a2b3a,0x2c4a4a,0x8a6a38,0x3a3452,0x5a3222,0x354240];
   var total=0;
   for(var side=-1;side<=1;side+=2){
     for(var unit=0;unit<9;unit++){
@@ -1064,12 +1064,12 @@ function buildHall(){
         var sy=0.55+row*1.32;
         var board=new THREE.Mesh(new THREE.BoxGeometry(0.98,0.07,2.42),woodDark);
         board.position.set(x+side*0.03,sy,z); scene.add(board);
-        var count=Math.round(26*quality);
+        var count=Math.round(30*quality);
         for(var bi=0;bi<count;bi++){
           var h=0.2+Math.random()*0.16;
-          var mesh=new THREE.Mesh(spineGeo,new THREE.MeshStandardMaterial({color:palette[(Math.random()*palette.length)|0],roughness:.7,metalness:.05}));
-          mesh.scale.set(0.8+Math.random()*0.7,h/0.26,0.8+Math.random()*0.5);
-          mesh.position.set(x+side*(0.12+Math.random()*0.05), sy+0.035+h/2, z-1.05+ (bi/count)*2.1 + Math.random()*0.02);
+          var mesh=new THREE.Mesh(spineGeo,new THREE.MeshStandardMaterial({color:palette[(Math.random()*palette.length)|0],roughness:.62,metalness:.08,emissive:0x1a0d05,emissiveIntensity:.35}));
+          mesh.scale.set(0.85+Math.random()*0.8,h/0.26,0.85+Math.random()*0.5);
+          mesh.position.set(x-side*(0.5+Math.random()*0.06), sy+0.035+h/2, z-1.02+ (bi/count)*2.04 + Math.random()*0.02);
           mesh.rotation.y=Math.PI/2;
           scene.add(mesh); total++;
         }
@@ -1077,6 +1077,10 @@ function buildHall(){
       // gold trim
       var trim=new THREE.Mesh(new THREE.BoxGeometry(0.06,8.4,0.1),brass);
       trim.position.set(x-side*0.48,4.2,z); scene.add(trim);
+      for(var lr=0;lr<6;lr++){
+        var strip=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.03,2.3),new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffb060,emissiveIntensity:1.6,roughness:1}));
+        strip.position.set(x-side*0.47,0.6+lr*1.32,z); scene.add(strip);
+      }
     }
   }
 
@@ -1159,6 +1163,8 @@ function buildHall(){
     var rod=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.6,6),brass); rod.position.y=0.9; ch.add(rod);
   });
 
+  hallLights.desk=new THREE.SpotLight(0xfff0d0,5.0,9,0.6,0.5,1.2); hallLights.desk.position.set(0,4.6,-9.0); hallLights.desk.target.position.set(0,1.3,-10.1); scene.add(hallLights.desk); scene.add(hallLights.desk.target);
+
   // dust
   var dg=new THREE.BufferGeometry(), n=Math.round(420*quality), pos=new Float32Array(n*3);
   for(var i=0;i<n;i++){ pos[i*3]=(Math.random()-0.5)*12; pos[i*3+1]=Math.random()*7+0.4; pos[i*3+2]=(Math.random()-0.5)*22; }
@@ -1167,12 +1173,12 @@ function buildHall(){
   scene.add(dustPts);
 
   // lights
-  hallLights.hemi=new THREE.HemisphereLight(0x40301c,0x0a0705,0.55); scene.add(hallLights.hemi);
-  hallLights.amb=new THREE.AmbientLight(0x5a4326,0.42); scene.add(hallLights.amb);
-  hallLights.spot=new THREE.SpotLight(0xffd9a0,1.5,26,0.7,0.6,1.6); hallLights.spot.position.set(0,8.0,-8.5); hallLights.spot.target.position.set(0,1,-10); scene.add(hallLights.spot); scene.add(hallLights.spot.target);
-  hallLights.warm1=new THREE.PointLight(0xffb060,0.9,16,2); hallLights.warm1.position.set(-4.4,4.2,2.5); scene.add(hallLights.warm1);
-  hallLights.warm2=new THREE.PointLight(0xffb060,0.9,16,2); hallLights.warm2.position.set(4.4,4.2,2.5); scene.add(hallLights.warm2);
-  hallLights.holo=new THREE.PointLight(0x3fc8ff,1.0,10,2); hallLights.holo.position.set(0,1.2,1.5); scene.add(hallLights.holo);
+  hallLights.hemi=new THREE.HemisphereLight(0x6a5232,0x140d06,0.85); scene.add(hallLights.hemi);
+  hallLights.amb=new THREE.AmbientLight(0x8a6a42,0.7); scene.add(hallLights.amb);
+  hallLights.spot=new THREE.SpotLight(0xffe0b0,6.0,26,0.72,0.55,1.4); hallLights.spot.position.set(0,8.0,-8.5); hallLights.spot.target.position.set(0,1,-10); scene.add(hallLights.spot); scene.add(hallLights.spot.target);
+  hallLights.warm1=new THREE.PointLight(0xffb060,4.5,18,2); hallLights.warm1.position.set(-4.4,4.2,2.5); scene.add(hallLights.warm1);
+  hallLights.warm2=new THREE.PointLight(0xffb060,4.5,18,2); hallLights.warm2.position.set(4.4,4.2,2.5); scene.add(hallLights.warm2);
+  hallLights.holo=new THREE.PointLight(0x3fc8ff,3.0,12,2); hallLights.holo.position.set(0,1.2,1.5); scene.add(hallLights.holo);
 }
 
 /* ---------- hologram floor mesh ---------- */
@@ -1347,7 +1353,7 @@ function camGo(o){
     ty:o.ty!==undefined?o.ty:camState.ty,tz:o.tz!==undefined?o.tz:camState.tz};
 }
 function defaultCam(){
-  if(P.portrait) return {yaw:0,pitch:0.16,dist:11.2,tx:0,ty:1.2,tz:0};
+  if(P.portrait) return {yaw:0,pitch:0.26,dist:15.0,tx:0,ty:1.7,tz:0};
   return {yaw:0,pitch:0.10,dist:9.6,tx:0,ty:1.2,tz:0};
 }
 function updateCamera(dt){
@@ -1377,7 +1383,8 @@ function applyPhase(){
   }[p];
   if(hallLights.amb){ hallLights.amb.color.setHex(cfg.amb); hallLights.amb.intensity=cfg.ambI; }
   if(hallLights.hemi){ hallLights.hemi.color.setHex(cfg.hemi); hallLights.hemi.intensity=cfg.hemiI; }
-  if(hallLights.spot) hallLights.spot.intensity=cfg.spotI;
+  if(hallLights.spot) hallLights.spot.intensity=cfg.spotI*2.6;
+  if(hallLights.desk) hallLights.desk.intensity=(p==='night'?4.2:5.6);
   if(hallLights.warm1){ hallLights.warm1.color.setHex(cfg.warm); hallLights.warm1.intensity=cfg.warmI; }
   if(hallLights.warm2){ hallLights.warm2.color.setHex(cfg.warm); hallLights.warm2.intensity=cfg.warmI; }
   if(hallLights.holo) hallLights.holo.intensity=cfg.holoI;
@@ -1534,7 +1541,7 @@ function boot(){ if(DEMO&&!prof.name){prof.name='حمدي';} document.title=APP.
     setTimeout(function(){ $('#boot').classList.add('off'); },600);
     setTimeout(function(){
       var q=location.search;
-      if(/[?&]view=floor/.test(q)){ camGo({dist:P.portrait?7.6:7.0,pitch:P.portrait?0.62:0.66,tx:0,ty:0.2,tz:1.5}); openFloorView(); }
+      if(/[?&]view=floor/.test(q)){ camGo({dist:P.portrait?9.2:7.0,pitch:P.portrait?0.78:0.66,tx:0,ty:0.15,tz:1.5}); openFloorView(); }
       if(DEMO){ if(!prof.name){prof.name='حمدي';} helloLine(); }
       else if(!prof.name) askName(); else helloLine();
       applyPhase();
@@ -1554,7 +1561,7 @@ function boot(){ if(DEMO&&!prof.name){prof.name='حمدي';} document.title=APP.
 
 /* ---------- wiring ---------- */
 function wire(){
-  $('#btnFloor').onclick=function(){ camGo({dist:P.portrait?7.6:7.0,pitch:P.portrait?0.62:0.66,tx:0,ty:0.2,tz:1.5}); openFloorView(); };
+  $('#btnFloor').onclick=function(){ camGo({dist:P.portrait?9.2:7.0,pitch:P.portrait?0.78:0.66,tx:0,ty:0.15,tz:1.5}); openFloorView(); };
   $('#btnHall').onclick=function(){ ovClose('floorOv'); var d=defaultCam(); camGo(d); };
   $('#narrX').onclick=narrHide;
   $('#rdClose').onclick=function(){ saveResume(); ovClose('reader'); };
