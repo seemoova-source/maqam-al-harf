@@ -996,7 +996,7 @@ function actRegion(g){
 /* ================= 3D HALL ================= */
 var THREE=window.THREE;
 var canvas=$('#scene');
-var renderer,scene,camera,clock,floorMesh,hoverMesh,glowMesh,beamMesh,deskGroup,deskHit,candleObjs=[],flameLights=[],glintObjs=[],bookUnits=[],dustPts,hallLights={};
+var renderer,scene,camera,clock,floorMesh,hoverMesh,glowMesh,beamMesh,deskGroup,deskHit,candleObjs=[],flameLights=[],glintObjs=[],bookUnits=[],dustPts,playerShadow,stepRing,dustWalk,playerLight,DUST_MAX=24,dustPos,dustCol,dustVel,dustLife,hallLights={};
 var isTouch=matchMedia('(hover:none)').matches;
 var quality=isTouch?0.7:1;
 
@@ -1204,6 +1204,37 @@ function buildHall(){
   hallLights.warm1=new THREE.PointLight(0xffb060,4.5,18,2); hallLights.warm1.position.set(-4.4,4.2,2.5); scene.add(hallLights.warm1);
   hallLights.warm2=new THREE.PointLight(0xffb060,4.5,18,2); hallLights.warm2.position.set(4.4,4.2,2.5); scene.add(hallLights.warm2);
   hallLights.holo=new THREE.PointLight(0x3fc8ff,3.0,12,2); hallLights.holo.position.set(0,1.2,1.5); scene.add(hallLights.holo);
+  // ---- walking effects: shadow, step ring, golden dust, personal light ----
+  var shCv=document.createElement('canvas'); shCv.width=shCv.height=128;
+  var shx=shCv.getContext('2d'), shg=shx.createRadialGradient(64,64,3,64,64,64);
+  shg.addColorStop(0,'rgba(0,0,0,.72)'); shg.addColorStop(.5,'rgba(0,0,0,.42)'); shg.addColorStop(1,'rgba(0,0,0,0)');
+  shx.fillStyle=shg; shx.fillRect(0,0,128,128);
+  playerShadow=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shCv),transparent:true,opacity:.6,depthWrite:false,toneMapped:false}));
+  playerShadow.rotation.x=-Math.PI/2; playerShadow.position.y=0.075; scene.add(playerShadow);
+
+  var rgCv=document.createElement('canvas'); rgCv.width=rgCv.height=128;
+  var rgx=rgCv.getContext('2d'), rgg=rgx.createRadialGradient(64,64,24,64,64,62);
+  rgg.addColorStop(0,'rgba(255,215,150,0)'); rgg.addColorStop(.6,'rgba(255,220,160,.95)'); rgg.addColorStop(1,'rgba(255,215,150,0)');
+  rgx.fillStyle=rgg; rgx.fillRect(0,0,128,128);
+  stepRing=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rgCv),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
+  stepRing.rotation.x=-Math.PI/2; stepRing.position.y=0.072; scene.add(stepRing);
+
+  var spCv=document.createElement('canvas'); spCv.width=spCv.height=32;
+  var spx=spCv.getContext('2d'), spg=spx.createRadialGradient(16,16,0,16,16,16);
+  spg.addColorStop(0,'rgba(255,242,205,1)'); spg.addColorStop(.4,'rgba(255,212,145,.6)'); spg.addColorStop(1,'rgba(255,200,120,0)');
+  spx.fillStyle=spg; spx.fillRect(0,0,32,32);
+  DUST_MAX=quality<0.9?18:34;
+  dustPos=new Float32Array(DUST_MAX*3); dustCol=new Float32Array(DUST_MAX*3);
+  dustVel=new Float32Array(DUST_MAX*3); dustLife=new Float32Array(DUST_MAX);
+  for(var di=0;di<DUST_MAX;di++){ dustPos[di*3+1]=-50; }
+  var dgeo=new THREE.BufferGeometry();
+  dgeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
+  dgeo.setAttribute('color',new THREE.BufferAttribute(dustCol,3));
+  dustWalk=new THREE.Points(dgeo,new THREE.PointsMaterial({size:.075,map:new THREE.CanvasTexture(spCv),vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true}));
+  dustWalk.frustumCulled=false; scene.add(dustWalk);
+
+  playerLight=new THREE.PointLight(0xffc27a,0.9,7.5,2); playerLight.position.set(0,1.5,8); scene.add(playerLight);
+
 }
 
 /* ---------- hologram floor mesh ---------- */
@@ -1419,6 +1450,7 @@ function footstep(){
 /* ---------- camera: walk + joystick ---------- */
 var walk={x:0,z:8.2,yaw:0,pitch:0.07};
 var Joy={x:0,y:0,active:false,id:null};
+var ringT=1, ringX=0, ringZ=0, lowFx=false, perfAcc=0, perfN=0;
 var keys={};
 function teleport(x,z,yaw,pitch){ walk.x=x; walk.z=z; walk.yaw=(yaw===undefined?0:yaw); walk.pitch=(pitch===undefined?0.07:pitch); }
 function clampPos(){
@@ -1444,12 +1476,77 @@ function updateCamera(dt){
     walk.z+=(fz*mz+rz*mx)*speed*dt;
     clampPos();
     stepAcc+=Math.hypot(walk.x-ox,walk.z-oz);
-    if(stepAcc>0.62){ stepAcc=0; footstep(); }
+    if(stepAcc>0.62){ stepAcc=0; footstep(); var qfx=-Math.sin(walk.yaw), qfz=-Math.cos(walk.yaw); ringT=0; ringX=walk.x+qfx*0.45; ringZ=walk.z+qfz*0.45; spawnDust(walk.x+qfx*0.5,walk.z+qfz*0.5,lowFx?2:5); }
   }else{ stepAcc=0.55; }
   updateGlints(dt);
+  updateEffects(dt);
   
   camera.position.set(walk.x,1.62,walk.z);
   camera.lookAt(walk.x+fx*12, 1.62-Math.tan(walk.pitch)*12, walk.z+fz*12);
+}
+
+function spawnDust(x,z,n){
+  for(var k=0;k<n;k++){
+    for(var i=0;i<DUST_MAX;i++){
+      if(dustLife[i]<=0){
+        dustLife[i]=0.9+Math.random()*0.8;
+        dustPos[i*3]=x+(Math.random()-0.5)*0.75;
+        dustPos[i*3+1]=0.05+Math.random()*0.12;
+        dustPos[i*3+2]=z+(Math.random()-0.5)*0.75;
+        dustVel[i*3]=(Math.random()-0.5)*0.32;
+        dustVel[i*3+1]=0.22+Math.random()*0.3;
+        dustVel[i*3+2]=(Math.random()-0.5)*0.32;
+        break;
+      }
+    }
+  }
+}
+function updateEffects(dt){
+  if(!playerShadow) return;
+  var sfx=-Math.sin(walk.yaw), sfz=-Math.cos(walk.yaw);
+  playerShadow.position.x=walk.x+sfx*0.55; playerShadow.position.z=walk.z+sfz*0.55;
+  playerLight.position.set(walk.x,1.45,walk.z);
+  if(ringT<1){
+    ringT=Math.min(1,ringT+dt*1.7);
+    var s=0.35+ringT*1.15;
+    stepRing.scale.set(s,s,1);
+    stepRing.material.opacity=Math.max(0,(1-ringT)*0.55);
+    stepRing.position.x=ringX; stepRing.position.z=ringZ;
+  }
+  var dirty=false;
+  for(var i=0;i<DUST_MAX;i++){
+    if(dustLife[i]>0){
+      dustLife[i]-=dt;
+      if(dustLife[i]<=0){ dustPos[i*3+1]=-50; dustCol[i*3]=dustCol[i*3+1]=dustCol[i*3+2]=0; dirty=true; continue; }
+      dustPos[i*3]+=dustVel[i*3]*dt; dustPos[i*3+1]+=dustVel[i*3+1]*dt; dustPos[i*3+2]+=dustVel[i*3+2]*dt;
+      dustVel[i*3+1]-=0.1*dt;
+      var a=Math.min(1,dustLife[i]/0.85);
+      dustCol[i*3]=a; dustCol[i*3+1]=0.84*a; dustCol[i*3+2]=0.58*a;
+      dirty=true;
+    }
+  }
+  if(dirty){ dustWalk.geometry.attributes.position.needsUpdate=true; dustWalk.geometry.attributes.color.needsUpdate=true; }
+  for(var c=0;c<candleObjs.length;c++){
+    var ob=candleObjs[c];
+    var d=Math.hypot(ob.group.position.x-walk.x, ob.group.position.z-walk.z);
+    var near=d<3.6?(1-Math.max(0,(d-0.9)/2.7)):0;
+    if(ob.near===undefined) ob.near=0;
+    ob.near+=(near-ob.near)*Math.min(1,dt*4);
+    if(ob.near<0.01&&near===0) continue;
+    for(var j=0;j<ob.candles.length;j++){
+      var fl=ob.candles[j].flame; if(!fl) continue;
+      var sc=1+ob.near*0.4;
+      fl.scale.set(0.13*sc,0.22*sc,1);
+      fl.material.color.setRGB(1,0.85+ob.near*0.13,0.62+ob.near*0.22);
+    }
+  }
+  // adaptive quality: if frames are slow, damp the effects
+  perfAcc+=dt; perfN++;
+  if(perfN>=45){
+    var avg=perfAcc/perfN; perfAcc=0; perfN=0;
+    if(avg>0.042) lowFx=true; else if(avg<0.022) lowFx=false;
+    dustWalk.visible=!lowFx;
+  }
 }
 function updateGlints(dt){
   if(!bookUnits.length) return;
@@ -1566,7 +1663,7 @@ canvas.addEventListener('pointermove',function(e){
     if(Math.abs(e.clientX-ptr.sx)+Math.abs(e.clientY-ptr.sy)>8) ptr.moved=true;
     if(ptr.moved&&!ptr.bookDrag){
       walk.yaw-=dx*0.0045;
-      walk.pitch=Math.max(-0.35,Math.min(0.75,walk.pitch+dy*0.003));
+      walk.pitch=Math.max(-0.35,Math.min(1.05,walk.pitch+dy*0.003));
     }
     ptr.x=e.clientX; ptr.y=e.clientY;
   }else if(!isTouch){
