@@ -4,7 +4,7 @@ permissions:
 on:
   push:
     branches: [ main ]
-    paths: [ 'index.html', 'android/**', 'desktop/**', '.github/workflows/build.yml' ]
+    paths: [ 'index.html', 'shorts-bundle.js', 'android/**', 'desktop/**', '.github/workflows/build.yml' ]
   workflow_dispatch:
 jobs:
   android:
@@ -22,6 +22,7 @@ jobs:
           set -e
           mkdir -p android/app/src/main/assets
           cp index.html android/app/src/main/assets/index.html
+          cp shorts-bundle.js android/app/src/main/assets/shorts-bundle.js
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             mkdir -p android/app/src/main/res/mipmap-$d
             cp android-icons/ic_launcher-$d.png android/app/src/main/res/mipmap-$d/ic_launcher.png
@@ -45,17 +46,17 @@ jobs:
           echo "::error file=android/build.log::$(grep -A10 'What went wrong' /tmp/build.log | head -22 | tr '\n' '|' | cut -c1-900)"
           echo "::error file=android/build.log::$(grep -iE 'error:|failed to|not found' /tmp/build.log | head -6 | tr '\n' '|' | cut -c1-900)"
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "MaqamAlHarf-1.0.7.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "MaqamAlHarf-1.0.8.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: MaqamAlHarf-1.0.7.apk
+          path: MaqamAlHarf-1.0.8.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.7
-          name: مقام الحرف 1.0.7
+          tag_name: v1.0.8
+          name: مقام الحرف 1.0.8
           body: قاعة الهولوجرام — نسخة أندرويد (APK) وويندوز.
-          files: MaqamAlHarf-1.0.7.apk
+          files: MaqamAlHarf-1.0.8.apk
           fail_on_unmatched_files: false
 
   windows:
@@ -67,13 +68,14 @@ jobs:
       - name: Package Windows app
         run: |
           cp index.html desktop/index.html
+          cp shorts-bundle.js desktop/shorts-bundle.js
           cd desktop
           npm install --no-audit --no-fund
-          npx @electron/packager . MaqamAlHarf --platform=win32 --arch=x64 --out=dist --overwrite --app-version=1.0.7
-          cd dist && zip -r ../../MaqamAlHarf-Windows-1.0.7.zip MaqamAlHarf-win32-x64
+          npx @electron/packager . MaqamAlHarf --platform=win32 --arch=x64 --out=dist --overwrite --app-version=1.0.8
+          cd dist && zip -r ../../MaqamAlHarf-Windows-1.0.8.zip MaqamAlHarf-win32-x64
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.7
-          name: مقام الحرف 1.0.7
-          files: MaqamAlHarf-Windows-1.0.7.zip
+          tag_name: v1.0.8
+          name: مقام الحرف 1.0.8
+          files: MaqamAlHarf-Windows-1.0.8.zip
           fail_on_unmatched_files: false
