@@ -167,6 +167,49 @@ mark{background:rgba(89,210,255,.22);color:#dff6ff;border-radius:3px;padding:0 2
 @keyframes spin{to{transform:rotate(360deg)}}
 #boot b{font-size:13px;color:#c8a95f;letter-spacing:.4px;font-weight:400}
 @media (max-width:520px){.hud .brand b{font-size:13px}.hud .brand span{display:none}}
+
+/* ---- voice + progress (1.0.13) ---- */
+.toolBtn{position:fixed;left:12px;z-index:22;display:flex;align-items:center;gap:6px;
+  padding:7px 11px;border-radius:12px;background:rgba(14,10,6,.74);border:1px solid rgba(233,201,119,.35);
+  color:#f0e2c4;font:inherit;font-size:12.5px;cursor:pointer;backdrop-filter:blur(6px);
+  box-shadow:0 6px 18px rgba(0,0,0,.45);transition:border-color .2s,color .2s}
+.toolBtn span{font-size:11.5px;color:#e9c977}
+.toolBtn:active{transform:scale(.97)}
+#btnVoice{top:62px}
+#btnProg{top:106px}
+.toolBtn.live{border-color:rgba(89,210,255,.9);color:#cdefff}
+.toolBtn.live span{color:#9fe3ff}
+.toolBtn.live::after{content:'';position:absolute;inset:-4px;border-radius:16px;border:1px solid rgba(89,210,255,.55);animation:pulseR 1.4s infinite}
+@keyframes pulseR{0%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.16)}}
+#voicePill{position:fixed;left:50%;top:62px;transform:translateX(-50%) translateY(-6px);z-index:60;
+  opacity:0;pointer-events:none;transition:none;max-width:min(560px,calc(100% - 130px));
+  background:rgba(8,6,3,.92);border:1px solid rgba(89,210,255,.45);color:#cdefff;text-align:center;
+  padding:7px 13px;border-radius:999px;font-size:12.5px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#voicePill.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#voicePill.live{border-color:rgba(89,210,255,.9);box-shadow:0 0 0 3px rgba(89,210,255,.12),0 8px 24px rgba(0,0,0,.5)}
+#voicePill.ok{border-color:rgba(233,201,119,.85);color:#ffe9b0}
+#voicePill.err{border-color:rgba(255,130,130,.7);color:#ffd3d3}
+#pgTop,#pgList{max-width:820px;margin:0 auto}
+.pgBig{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px}
+.pgBig b{font-size:34px;color:#e9c977;font-family:"Aref Ruqaa","Amiri",serif;line-height:1}
+.pgBig span{font-size:12.5px;color:#9c8b6b}
+.pgBar{height:8px;border-radius:99px;background:rgba(233,201,119,.13);overflow:hidden;border:1px solid rgba(233,201,119,.2)}
+.pgBar i{display:block;height:100%;background:linear-gradient(90deg,rgba(233,201,119,.5),#f0d078);border-radius:99px}
+.pgBar.sm{height:6px;flex:1;min-width:56px}
+.pgRow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;margin-top:7px;
+  background:rgba(255,255,255,.025);border:1px solid rgba(233,201,119,.12);cursor:pointer}
+.pgRow.on{border-color:rgba(233,201,119,.34);background:rgba(233,201,119,.05)}
+.pgT{flex:1 1 auto;min-width:0}
+.pgT b{display:block;font-size:13.5px;color:#f0e2c4;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgT span{font-size:11px;color:#9c8b6b;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgR{display:flex;align-items:center;gap:9px;flex:0 0 auto;width:38%;max-width:430px}
+.pgR em{font-style:normal;font-size:11.5px;color:#e9c977;white-space:nowrap}
+@media (max-width:520px){
+  .toolBtn{padding:6px 9px;font-size:11.5px}
+  #btnVoice{top:56px}#btnProg{top:98px}
+  #voicePill{top:56px;font-size:11.5px;max-width:calc(100% - 120px)}
+  .pgR{width:44%;max-width:none}
+}
 </style>
 </head>
 <body>
@@ -459,6 +502,7 @@ function openReader(ni,ci,ratio){
   bd.scrollTop=0;
   if(ratio) requestAnimationFrame(function(){ bd.scrollTop=ratio*Math.max(1,bd.scrollHeight-bd.clientHeight); });
   resume={novel:n.title,chapterIndex:ci,ratio:ratio||0,ts:Date.now()}; sset('holo-resume-v1',resume);
+  if(typeof PROG!=='undefined'&&PROG) PROG.mark(ni,ci);
   var p=$('#rdPrev'), nx=$('#rdNext');
   if(p)p.onclick=function(){ openReader(ni,ci-1,0) };
   if(nx)nx.onclick=function(){ openReader(ni,ci+1,0) };
@@ -801,7 +845,8 @@ function drawCircleFloor(c,s){
   R=Math.max(26,R);
   disc(c,cx,cy,R*1.06,'rgba(58,170,220,.34)','rgba(14,58,84,.6)');
   fitText(c,NOV[0].title,cx,cy+R*0.12,R*1.8,R*0.28,'#f3e6c8');
-  txt(c,ar(NOV[0].chapters.length)+' فصل',cx,cy+R*0.58,R*0.22,C.cyan,'center');
+  if(typeof PROG!=='undefined'&&PROG.count(0)) progArc(c,cx,cy,R*1.06,0);
+  else txt(c,ar(NOV[0].chapters.length)+' فصل',cx,cy+R*0.58,R*0.22,C.cyan,'center');
   regCircle('novel0',0,cx,cy,R*1.06);
   var k=1;
   if(innerN){
@@ -809,7 +854,9 @@ function drawCircleFloor(c,s){
       var a0=-Math.PI/2+j*(2*Math.PI/innerN);
       var x0=cx+Math.cos(a0)*innerRx, y0=cy+Math.sin(a0)*innerRy;
       disc(c,x0,y0,R,'rgba(52,158,206,.30)','rgba(12,50,74,.62)');
-      fitText(c,NOV[k].title,x0,y0+R*0.05,R*1.7,R*0.27,'#f3e6c8'); regCircle('novel'+k,k,x0,y0,R); k++;
+      fitText(c,NOV[k].title,x0,y0+R*0.05,R*1.7,R*0.27,'#f3e6c8');
+      if(typeof PROG!=='undefined'&&PROG.count(k)) progArc(c,x0,y0,R,k);
+      regCircle('novel'+k,k,x0,y0,R); k++;
     }
   }
   var outerN=N-k;
@@ -818,6 +865,7 @@ function drawCircleFloor(c,s){
     var x=cx+Math.cos(a)*rx, y=cy+Math.sin(a)*ry;
     disc(c,x,y,R,'rgba(52,158,206,.30)','rgba(12,50,74,.62)');
     fitText(c,NOV[k].title,x,y+R*0.05,R*1.7,R*0.27,'#f3e6c8');
+    if(typeof PROG!=='undefined'&&PROG.count(k)) progArc(c,x,y,R,k);
     regCircle('novel'+k,k,x,y,R); k++;
   }
   var list=actionList();
@@ -1568,8 +1616,10 @@ function holoTick(){
     holoPagerEl.style.top=Math.round(py)+'px';
     var nb=document.getElementById('narr');
     var narrOn=!!(nb&&nb.classList.contains('on'));
-    holoPagerEl.style.opacity=narrOn?'0':'1';
-    holoPagerEl.style.pointerEvents=narrOn?'none':'auto';
+    var ovOn=!!document.querySelector('.ov.on');
+    var hide=narrOn||ovOn;
+    holoPagerEl.style.opacity=hide?'0':'1';
+    holoPagerEl.style.pointerEvents=hide?'none':'auto';
   }
   var best=-1, bd=0.85;
   for(var i=0;i<holoFigs.length;i++){
@@ -2164,6 +2214,287 @@ function boot(){ if(DEMO&&!prof.name){prof.name='حمدي';} document.title=APP.
   } else start();
 }
 
+/* ================= PROGRESS MAP + VOICE COMMANDS (1.0.13) ================= */
+
+/* ---------- progress store ---------- */
+var PROG=(function(){
+  var KEY='holo-progress-v1', d={};
+  try{ d=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ d={}; }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(d)); }catch(e){} }
+  function nov(i){ return (D.novels||[])[i]; }
+  function kOf(i){ var n=nov(i); return n?n.title:''; }
+  return {
+    all:function(){ return d; },
+    mark:function(ni,ci){
+      var k=kOf(ni); if(!k) return;
+      var o=d[k]||(d[k]={read:[],last:0,ts:0});
+      if(o.read.indexOf(ci)<0) o.read.push(ci);
+      o.last=ci; o.ts=Date.now(); save();
+      if(typeof drawPanel==='function') drawPanel();
+    },
+    count:function(ni){ var o=d[kOf(ni)]; return (o&&o.read)?o.read.length:0; },
+    last:function(ni){ var o=d[kOf(ni)]; return (o&&typeof o.last==='number')?o.last:0; },
+    frac:function(ni){ var n=nov(ni); if(!n) return 0; return Math.min(1,this.count(ni)/(n.chapters.length||1)); },
+    totalRead:function(){ var t=0,k; for(k in d){ if(d[k]&&d[k].read) t+=d[k].read.length; } return t; },
+    totalChapters:function(){ var N=D.novels||[],t=0; for(var i=0;i<N.length;i++) t+=N[i].chapters.length; return t; },
+    started:function(){ var c=0,k; for(k in d){ if(d[k]&&d[k].read&&d[k].read.length) c++; } return c; }
+  };
+})();
+window.__prog=PROG;
+
+/* gold progress ring drawn around a novel disc on the floor */
+function progArc(c,x,y,R,k){
+  if(typeof PROG==='undefined'||!PROG) return;
+  var f=PROG.frac(k); if(!(f>0)) return;
+  var rr=R*1.20, a0=-Math.PI/2, a1=a0+Math.PI*2*f, lw=Math.max(3.5,R*0.11);
+  c.save();
+  c.beginPath(); c.arc(x,y,rr,0,Math.PI*2);
+  c.lineWidth=Math.max(2,lw*0.42); c.strokeStyle='rgba(233,201,119,.22)'; c.stroke();
+  c.beginPath(); c.arc(x,y,rr,a0,a1);
+  c.lineWidth=lw; c.strokeStyle='rgba(245,213,125,.98)'; c.lineCap='round'; c.stroke();
+  c.beginPath(); c.arc(x,y,rr,a0,a1);
+  c.lineWidth=lw*2.1; c.strokeStyle='rgba(245,213,125,.13)'; c.lineCap='round'; c.stroke();
+  if(f>=0.999){
+    c.beginPath(); c.arc(x,y,rr,0,Math.PI*2);
+    c.lineWidth=1.6; c.strokeStyle='rgba(89,210,255,.8)'; c.stroke();
+  }
+  c.restore();
+  var n=D.novels[k], cnt=PROG.count(k), tot=n.chapters.length;
+  var label=ar(cnt)+'/'+ar(tot), fs=Math.round(R*0.24);
+  c.direction='rtl'; c.font='700 '+fs+'px "Aref Ruqaa","Amiri",serif';
+  c.textAlign='center'; c.textBaseline='middle';
+  var w=c.measureText(label).width+fs*0.9, h=fs*1.45, by=y+R*0.62;
+  c.beginPath();
+  if(c.roundRect){ c.roundRect(x-w/2,by-h/2,w,h,h/2); } else { c.rect(x-w/2,by-h/2,w,h); }
+  c.fillStyle='rgba(6,14,20,.72)'; c.fill();
+  c.strokeStyle='rgba(233,201,119,.45)'; c.lineWidth=1; c.stroke();
+  c.fillStyle='#f5d57d'; c.fillText(label,x,by+1);
+}
+
+/* ---------- progress overlay ---------- */
+function buildProg(){
+  if(document.getElementById('progOv')) return;
+  var ov=document.createElement('div');
+  ov.className='ov full'; ov.id='progOv';
+  ov.innerHTML='<div class="sheet">'+
+    '<div class="hd"><div class="t"><b>خريطة التقدّم</b><span id="pgSub">—</span></div>'+
+    '<button class="x2" data-close>✕</button></div>'+
+    '<div class="bd"><div id="pgTop"></div><div id="pgList"></div>'+
+    '<div style="margin:18px 0 4px;font-size:11.5px;color:#9c8b6b;text-align:center">دوس على أي رواية عشان تكمّل من آخر فصل وقفت فيه</div></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('[data-close]').onclick=function(){ ovClose('progOv'); };
+}
+function openProg(){
+  buildProg();
+  var N=D.novels||[], tot=PROG.totalChapters(), rd=PROG.totalRead();
+  document.getElementById('pgSub').textContent='قريت '+ar(rd)+' فصل من '+ar(tot)+' · '+ar(PROG.started())+' رواية بدأتها';
+  var pct=tot?Math.round(rd/tot*100):0;
+  document.getElementById('pgTop').innerHTML=
+    '<div class="pgBig"><b>'+ar(pct)+'%</b><span>من المكتبة كلها</span></div>'+
+    '<div class="pgBar"><i style="width:'+Math.max(1.5,pct)+'%"></i></div>';
+  var h='';
+  for(var i=0;i<N.length;i++){
+    var cnt=PROG.count(i), t=N[i].chapters.length, f=t?cnt/t:0, p=Math.round(f*100);
+    var last=PROG.last(i), chName=(N[i].chapters[last]||{}).t||'';
+    h+='<div class="pgRow'+(cnt?' on':'')+'" data-ni="'+i+'">'+
+        '<div class="pgT"><b>'+N[i].title+'</b><span>'+(cnt?('وقفت في «'+chName.slice(0,26)+'»'):'لسه ما بدأتهاش')+'</span></div>'+
+        '<div class="pgR"><div class="pgBar sm"><i style="width:'+Math.max(cnt?3:0,p)+'%"></i></div>'+
+        '<em>'+ar(cnt)+'/'+ar(t)+'</em></div></div>';
+  }
+  var list=document.getElementById('pgList'); list.innerHTML=h;
+  Array.prototype.forEach.call(list.querySelectorAll('.pgRow'),function(el){
+    el.onclick=function(){ var i=+el.getAttribute('data-ni'); ovClose('progOv'); openReader(i,PROG.last(i),0); };
+  });
+  ['reader','search','about','quote','gov','moodOv','name','floorOv'].forEach(function(x){ ovClose(x); });
+  ovOpen('progOv');
+}
+
+/* ---------- voice commands ---------- */
+var Voice=(function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+  var rec=null, on=false, busy=false, heard='';
+  function norm9(s){
+    return String(s||'')
+      .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
+      .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+      .replace(/[«»"'.,،؛؟?!]/g,' ')
+      .replace(/\s+/g,' ').trim();
+  }
+  function findNovel(t){
+    var N=D.novels||[], i, nt=norm9(t);
+    for(i=0;i<N.length;i++){ if(nt.indexOf(norm9(N[i].title))>=0) return i; }
+    for(i=0;i<N.length;i++){
+      var tt=norm9(N[i].title).split(' ').filter(function(w){return w.length>2;});
+      for(var j=0;j<tt.length;j++){ if(nt.indexOf(tt[j])>=0) return i; }
+    }
+    return -1;
+  }
+  var PILL_COL={live:'rgba(89,210,255,.9)',ok:'rgba(233,201,119,.9)',err:'rgba(255,130,130,.8)'};
+  function pill(txt,cls){
+    var p=document.getElementById('voicePill'); if(!p) return;
+    p.textContent=txt;
+    p.style.opacity='1'; p.style.transform='translateX(-50%) translateY(0)';
+    p.style.zIndex='9999';
+    p.style.borderColor=PILL_COL[cls]||'rgba(89,210,255,.45)';
+    p.style.color=(cls==='err')?'#ffd3d3':(cls==='ok'?'#ffe9b0':'#cdefff');
+    p.style.background='rgba(8,6,3,.94)';
+    p.style.boxShadow=(cls==='live')?'0 0 0 3px rgba(89,210,255,.14),0 8px 24px rgba(0,0,0,.6)':'0 8px 24px rgba(0,0,0,.6)';
+  }
+  function pillOff(){ var p=document.getElementById('voicePill'); if(p){ p.style.opacity='0'; } }
+  function setBtn(){
+    var b=document.getElementById('btnVoice'); if(!b) return;
+    b.classList.toggle('live',on);
+    b.setAttribute('aria-pressed',on?'true':'false');
+  }
+  function reply(txt,acts){ narrSay(txt,acts||[],9000); }
+
+  function handle(raw){
+    var t=norm9(raw), N=D.novels||[];
+    heard=t;
+    if(!t){ return; }
+    if(/^(اقفل|قفل|سكر|خروج|بره|close)/.test(t)){
+      ['reader','search','about','quote','gov','moodOv','name','floorOv','progOv'].forEach(function(x){ ovClose(x); });
+      reply('قفلت. القاعة تحت أمرك.');
+      return;
+    }
+    if(/(خريطه التقدم|خريطة التقدم|تقديمي|تقدمي|قريت ايه|قريت ايش|كام فصل)/.test(t)){
+      openProg(); reply('دي خريطة تقدّمك — '+ar(PROG.totalRead())+' فصل من '+ar(PROG.totalChapters())+'.');
+      return;
+    }
+    if(/(كمل القراءه|كمل القراءة|كمل|اخر فصل|اخر مكان|واقف فين)/.test(t)){
+      var r=currentResume();
+      if(r){ var i0=nidx(r.novel); openReader(i0<0?0:i0,r.chapterIndex,r.ratio); reply('بنكمّل «'+r.novel+'».'); }
+      else { reply('مفيش قراءة محفوظة. قول «افتح» واسم رواية.'); }
+      return;
+    }
+    if(/(الفصل اللي جاي|الفصل الجاي|التالي|اللي بعده)/.test(t)){
+      var nx=document.getElementById('rdNext'); if(nx&&!nx.disabled){ nx.click(); reply('الفصل اللي بعده.'); } else reply('مفيش فصل بعده.');
+      return;
+    }
+    if(/(الفصل اللي فات|الفصل السابق|السابق|اللي قبله)/.test(t)){
+      var pv=document.getElementById('rdPrev'); if(pv&&!pv.disabled){ pv.click(); reply('الفصل اللي قبله.'); } else reply('مفيش فصل قبله.');
+      return;
+    }
+    if(/(ليل|الليل|نور خافت|عتمه)/.test(t)&&!/(نهار)/.test(t)){
+      if(phaseNow()!=='night'){ phasePref='night'; sset('holo-phase-v1',phasePref); applyPhase(); drawPanel(); drawHover(); }
+      reply('حوّلت القاعة لليل.');
+      return;
+    }
+    if(/(نهار|النهار|نور|ضوء)/.test(t)){
+      if(phaseNow()!=='day'){ phasePref='day'; sset('holo-phase-v1',phasePref); applyPhase(); drawPanel(); drawHover(); }
+      reply('حوّلت القاعة لنهار.');
+      return;
+    }
+    if(/(اسكت|اقفل الصوت|بطل كلام|صوت اوف)/.test(t)){
+      try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){}
+      narrHide(); pillOff(); reply('سكتت.');
+      return;
+    }
+    if(/(الراوي|اتكلم|قولي حاجه)/.test(t)){
+      reply('أنا الراوي — صوتي بس. أقدر أفتحلك رواية، أو أقولك وقفت فين.',[
+        {label:'كمّل القراءة',cls:'blue',fn:function(){ var r2=currentResume(); if(r2){var i2=nidx(r2.novel); openReader(i2<0?0:i2,r2.chapterIndex,r2.ratio);} narrHide(); }},
+        {label:'خريطة التقدّم',fn:function(){ openProg(); narrHide(); }}
+      ]);
+      return;
+    }
+    if(/(الارضيه|الخريطه|الخرايط)/.test(t)){
+      openFloorView(); reply('فتحت الأرضية.');
+      return;
+    }
+    if(/(القاعه|الرئيسيه)/.test(t)){
+      ovClose('floorOv'); teleport(0,8.2,0,0.07); reply('رجعتك القاعة.');
+      return;
+    }
+    var sm=t.match(/(?:ابحث|دور|فتش)(?: عن| علي| في)? (.+)$/);
+    if(sm){
+      var q=sm[1].trim();
+      if(q){ runSearch(q); reply('بدوّر على «'+q+'».'); }
+      return;
+    }
+    var open=/(افتح|روح ل|شغل|عايز اقرا|اقرا|هات)/.test(t);
+    if(open){
+      var ni=findNovel(t);
+      if(ni>=0){
+        openReader(ni,PROG.last(ni),0);
+        reply('فتحتلك «'+N[ni].title+'» — '+(PROG.last(ni)?'من آخر فصل وقفت فيه.':'من الأول.'));
+      } else {
+        reply('مش لاقي الرواية دي. أسماء الروايات: '+N.slice(0,3).map(function(n){return n.title}).join('، ')+'…');
+      }
+      return;
+    }
+    reply('ماسمعتكش قوي. جرّب: «افتح أغنية الأثير» أو «خريطة التقدّم».');
+  }
+
+  function nativeOk(){
+    try{ return !!(window.AndroidVoice && window.AndroidVoice.available && window.AndroidVoice.available()); }catch(e){ return false; }
+  }
+  function start(){
+    if(on){ stop(); return; }
+    if(nativeOk()){
+      on=true; setBtn(); pill('بسمعك… قول الأمر','live');
+      try{ window.AndroidVoice.listen(); }
+      catch(e){ on=false; setBtn(); pill('مش قادر أفتح المايك','err'); setTimeout(pillOff,2600); }
+      return;
+    }
+    if(!SR){ pill('المتصفح ده مش بيدعم الأوامر الصوتية',"err"); setTimeout(pillOff,2600); return; }
+    on=true; setBtn(); pill('بسمعك… قول الأمر','live');
+    try{ rec=new SR(); }catch(e){ on=false; setBtn(); pillOff(); return; }
+    rec.lang='ar-EG'; rec.continuous=false; rec.interimResults=true; rec.maxAlternatives=1;
+    rec.onresult=function(e){
+      var txt='',fin=false;
+      for(var i=e.resultIndex;i<e.results.length;i++){
+        txt+=e.results[i][0].transcript;
+        if(e.results[i].isFinal) fin=true;
+      }
+      heard=txt;
+      if(!fin){ pill('«'+txt+'…»','live'); return; }
+      pill('«'+txt+'»','ok');
+      busy=true;
+      try{ rec.stop(); }catch(err){}
+      setTimeout(function(){ handle(txt); busy=false; },120);
+    };
+    rec.onerror=function(e){
+      var m={ 'not-allowed':'محتاج إذن المايك من إعدادات المتصفح',
+              'no-speech':'ماسمعتش حاجة — جرّب تاني',
+              'network':'الأوامر الصوتية محتاجة نت',
+              'audio-capture':'مفيش مايك متاح' }[e.error]||('خطأ في الصوت: '+e.error);
+      pill(m,'err'); setTimeout(pillOff,3000);
+      on=false; setBtn();
+    };
+    rec.onend=function(){
+      if(on&&!busy){ setTimeout(function(){ if(on&&!busy){ try{ rec.start(); }catch(e){} } },700); }
+      else if(!busy){ pillOff(); }
+    };
+    try{ rec.start(); }catch(e){ on=false; setBtn(); pill('مش قادر أفتح المايك','err'); setTimeout(pillOff,2600); }
+  }
+  function stop(){ on=false; setBtn(); try{ rec&&rec.stop(); }catch(e){} pillOff(); }
+  return {start:start,stop:stop,handle:handle,
+          say:function(t){ on=false; setBtn(); pill('«'+t+'»','ok'); setTimeout(function(){ handle(t); },150); setTimeout(pillOff,3000); },
+          partial:function(t){ pill('«'+t+'…»','live'); },
+          nativeErr:function(m){ on=false; setBtn(); pill(m||'ماسمعتش حاجة','err'); setTimeout(pillOff,3000); },
+          ui:function(state,txt){ on=!!state; setBtn(); if(txt) pill(txt,state?'live':''); else pillOff(); },
+          supported:!!SR, on:function(){ return on; }};
+})();
+window.__voice=Voice;
+
+/* ---------- buttons ---------- */
+(function(){
+  function mk(id,label,svg){
+    var b=document.createElement('button');
+    b.id=id; b.className='toolBtn'; b.setAttribute('aria-label',label); b.title=label;
+    b.innerHTML=svg+'<span>'+label+'</span>';
+    document.body.appendChild(b);
+    return b;
+  }
+  var mic='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
+  var ring='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8" stroke-opacity=".35"/><path d="M12 4a8 8 0 0 1 6.9 12"/><path d="M12 12V8"/></svg>';
+  var vb=mk('btnVoice','صوتي',mic);
+  var pb=mk('btnProg','تقدّمي',ring);
+  vb.onclick=function(){ try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} Voice.start(); };
+  pb.onclick=function(){ openProg(); };
+  var pillEl=document.createElement('div'); pillEl.id='voicePill'; document.body.appendChild(pillEl);
+})();
+
 
 /* ---------- wiring ---------- */
 function wire(){
@@ -2200,7 +2531,7 @@ function regionScreen(id){
   return {x:(v.x*0.5+0.5)*innerWidth, y:(-v.y*0.5+0.5)*innerHeight};
 }
 window.__hall={P:P,figs:function(){return holoFigs},scene:scene,act:actRegion,openReader:openReader,Book:Book,teleport:teleport,walk:walk,Joy:Joy,audio:function(){initAudio();return AC?AC.state:'none'},glints:function(){return bookUnits.map(function(u){return +(u.glow||0).toFixed(2)})},hello:helloLine,
-  regions:function(){return P.regions}, regionScreen:regionScreen,holo:function(){return holoFigs.map(function(f){var pl=null; f.g.traverse(function(o){ if(o.isMesh&&o.material&&o.material.type==='ShaderMaterial') pl=o; }); var ok=pl? (pl.material.uniforms.map.value.image? (pl.material.uniforms.map.value.image.width||0):-1):-2; return {n:f.ch.n,name:f.ch.name,x:+f.pos.x.toFixed(2),z:+f.pos.z.toFixed(2),y:+f.g.position.y.toFixed(2),kids:f.g.children.length,tex:ok}}) },holoDbg:function(){var b=99;holoFigs.forEach(function(f){var d=Math.hypot(f.pos.x-camera.position.x,f.pos.z-camera.position.z);if(d<b)b=d;});return {cx:+camera.position.x.toFixed(2),cy:+camera.position.y.toFixed(2),cz:+camera.position.z.toFixed(2),near:+b.toFixed(2),active:holoActive}},look:function(x,y,z){camera.lookAt(new THREE.Vector3(x,y,z));},cam:function(){return {x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)}} ,holoCard:function(){var e=document.getElementById('holoCard');return e?{d:e.style.display,n:e.querySelector('#hcName').textContent}:null},
+  regions:function(){return P.regions}, regionScreen:regionScreen,holo:function(){return holoFigs.map(function(f){var pl=null; f.g.traverse(function(o){ if(o.isMesh&&o.material&&o.material.type==='ShaderMaterial') pl=o; }); var ok=pl? (pl.material.uniforms.map.value.image? (pl.material.uniforms.map.value.image.width||0):-1):-2; return {n:f.ch.n,name:f.ch.name,x:+f.pos.x.toFixed(2),z:+f.pos.z.toFixed(2),y:+f.g.position.y.toFixed(2),kids:f.g.children.length,tex:ok}}) },holoDbg:function(){var b=99;holoFigs.forEach(function(f){var d=Math.hypot(f.pos.x-camera.position.x,f.pos.z-camera.position.z);if(d<b)b=d;});return {cx:+camera.position.x.toFixed(2),cy:+camera.position.y.toFixed(2),cz:+camera.position.z.toFixed(2),near:+b.toFixed(2),active:holoActive}},look:function(x,y,z){camera.lookAt(new THREE.Vector3(x,y,z));},cam:function(){return {x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)}} ,prog:PROG,voice:Voice,openProg:openProg,holoCard:function(){var e=document.getElementById('holoCard');return e?{d:e.style.display,n:e.querySelector('#hcName').textContent}:null},
   state:function(){return {name:prof.name,page:P.page,portrait:P.portrait,phase:phaseNow(),usage:usage.sec,resume:currentResume(),errs:window.__errs}}};
 })();
 
