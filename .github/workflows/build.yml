@@ -1,0 +1,64 @@
+name: build-android-windows
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'index.html', 'android/**', 'desktop/**', '.github/workflows/build.yml' ]
+  workflow_dispatch:
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Prepare assets and icons
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/index.html
+          for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do d=${spec%%:*}; s=${spec##*:}; mkdir -p android/app/src/main/res/mipmap-$d; convert icon-512.png -resize ${s}x${s} android/app/src/main/res/mipmap-$d/ic_launcher.png; done
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/keystore.jks
+      - name: Build release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          cd android
+          gradle wrapper --gradle-version 8.7
+          ./gradlew assembleRelease --no-daemon
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk "MaqamAlHarf-1.0.2.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: MaqamAlHarf-1.0.2.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.2
+          name: مقام الحرف 1.0.2
+          body: قاعة الهولوجرام — نسخة أندرويد (APK) وويندوز.
+          files: MaqamAlHarf-1.0.2.apk
+          fail_on_unmatched_files: false
+
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Package Windows app
+        run: |
+          cp index.html desktop/index.html
+          cd desktop
+          npm install --no-audit --no-fund
+          npx @electron/packager . MaqamAlHarf --platform=win32 --arch=x64 --out=dist --overwrite --app-version=1.0.2
+          cd dist && zip -r ../../MaqamAlHarf-Windows-1.0.2.zip MaqamAlHarf-win32-x64
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.2
+          name: مقام الحرف 1.0.2
+          files: MaqamAlHarf-Windows-1.0.2.zip
+          fail_on_unmatched_files: false
