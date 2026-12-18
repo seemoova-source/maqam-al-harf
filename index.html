@@ -550,14 +550,14 @@ var P={base:null,bctx:null,hover:null,hctx:null,regions:[],portrait:false,page:0
 function layoutSpec(){
   if(P.portrait){
     return {w:1080,h:1560,
-      tabs:[{x:30,y:14,w:490,h:66},{x:560,y:14,w:490,h:66}],
-      novels:{x:18,y:104,w:1044,h:1090,cols:2,rows:7,cw:508,ch:148,gx:8,gy:6},
-      actions:{x:18,y:1210,w:1044,h:334,cols:2,rows:3,tw:512,th:104,gx:20,gy:10},
+      tabs:[{x:30,y:104,w:490,h:64},{x:560,y:104,w:490,h:64}],
+      novels:{x:18,y:180,w:1044,h:1000,cols:2,rows:7,cw:508,ch:136,gx:8,gy:6},
+      actions:{x:18,y:1190,w:1044,h:336,cols:2,rows:3,tw:512,th:104,gx:20,gy:10},
       status:null,emblem:null,
-      map:{x:24,y:94,w:1032,h:900},
-      dial:{cx:262,cy:1258,r:178},
+      map:{x:24,y:178,w:1032,h:800},
+      dial:{cx:250,cy:1272,r:170},
       quote:null,
-      govList:{x:470,y:1058,w:586,h:486}};
+      govList:{x:456,y:1000,w:600,h:530}};
   }
   return {w:2048,h:1280,
     tabs:[{x:788,y:16,w:222,h:58},{x:1028,y:16,w:222,h:58}],
@@ -572,7 +572,8 @@ function layoutSpec(){
 }
 
 function rr(c,x,y,w,h,r){ r=Math.min(r,w/2,h/2); c.beginPath(); c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.quadraticCurveTo(x+w,y,x+w,y+r); c.lineTo(x+w,y+h-r); c.quadraticCurveTo(x+w,y+h,x+w-r,y+h); c.lineTo(x+r,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r); c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y); c.closePath(); }
-function txt(c,s,x,y,size,color,align,weight){ c.fillStyle=color||C.txt; c.direction='rtl'; c.font=(weight||'400')+' '+size+'px "Amiri","Noto Naskh Arabic",Tahoma,serif'; c.textAlign=align||'right'; c.textBaseline='middle'; c.fillText(s,x,y); }
+var PS=function(){return P.portrait?1.34:1};
+function txt(c,s,x,y,size,color,align,weight){ c.fillStyle=color||C.txt; c.direction='rtl'; c.font=(weight||'400')+' '+Math.round(size*PS())+'px "Amiri","Noto Naskh Arabic",Tahoma,serif'; c.textAlign=align||'right'; c.textBaseline='middle'; c.fillText(s,x,y); }
 function wrapLines(c,s,maxW){
   var words=String(s).split(/\s+/), lines=[], cur='';
   for(var i=0;i<words.length;i++){
@@ -583,7 +584,7 @@ function wrapLines(c,s,maxW){
   return lines;
 }
 function drawWrap(c,s,x,y,maxW,size,color,weight,maxLines,lh){
-  c.direction='rtl'; c.font=(weight||'400')+' '+size+'px "Amiri","Noto Naskh Arabic",Tahoma,serif';
+  c.direction='rtl'; c.font=(weight||'400')+' '+Math.round(size*PS())+'px "Amiri","Noto Naskh Arabic",Tahoma,serif';
   var lines=wrapLines(c,s,maxW);
   if(maxLines&&lines.length>maxLines){ lines=lines.slice(0,maxLines); lines[maxLines-1]=lines[maxLines-1].replace(/\s+\S*$/,'')+'…'; }
   c.fillStyle=color||C.txt; c.textAlign='right'; c.textBaseline='top';
@@ -780,7 +781,7 @@ function drawPageNovels(c,s){
     // narrator card in the gap? portrait has no room; show last-read line under tabs
     var r=currentResume();
     var line=r?('آخر قراءة: '+resumeLabel(r)):'آخر قراءة: مفيش — اختار رواية';
-    txt(c,line,540,80,17,C.dim,'center');
+    txt(c,line,540,88,15,C.dim,'center');
   }
 }
 
