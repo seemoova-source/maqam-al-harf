@@ -28,6 +28,7 @@ jobs:
           done
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/keystore.jks
           ls -la android/keystore.jks android/app/src/main/assets/index.html android/app/src/main/res/mipmap-xxxhdpi/
+      - uses: gradle/actions/setup-gradle@v4
       - name: Build release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -35,8 +36,13 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           cd android
-          gradle wrapper --gradle-version 8.7
-          ./gradlew assembleRelease --no-daemon
+          gradle wrapper --gradle-version 8.7 --no-daemon
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
+      - name: Show build error
+        if: failure()
+        run: |
+          echo "::error file=android/build.log::$(tail -c 900 /tmp/build.log | tr '\n' '|')"
       - name: Rename APK
         run: cp android/app/build/outputs/apk/release/app-release.apk "MaqamAlHarf-1.0.2.apk"
       - uses: actions/upload-artifact@v4
