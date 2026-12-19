@@ -33,8 +33,10 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#050403;colo
 
 /* narrator */
 #narr{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);
-  width:min(660px,calc(100% - 24px));z-index:25;pointer-events:none;opacity:0;transition:opacity .35s, transform .35s}
+  width:min(660px,calc(100% - 24px));z-index:70;pointer-events:none;opacity:0;transition:opacity .35s, transform .35s}
 #narr.on{opacity:1}
+#narr.on ~ .ov .bd{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+@media (max-width:760px){#narr.on ~ .ov .bd{padding-bottom:calc(164px + env(safe-area-inset-bottom))}}
 #narr .box{pointer-events:auto;background:linear-gradient(180deg,rgba(10,8,4,.92),rgba(6,5,3,.96));
   border:1px solid rgba(233,201,119,.45);border-radius:14px;padding:11px 13px 10px;
   box-shadow:0 12px 40px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.03)}
@@ -181,7 +183,7 @@ mark{background:rgba(89,210,255,.22);color:#dff6ff;border-radius:3px;padding:0 2
 .toolBtn.live span{color:#9fe3ff}
 .toolBtn.live::after{content:'';position:absolute;inset:-4px;border-radius:16px;border:1px solid rgba(89,210,255,.55);animation:pulseR 1.4s infinite}
 @keyframes pulseR{0%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.16)}}
-#voicePill{position:fixed;left:50%;top:62px;transform:translateX(-50%) translateY(-6px);z-index:60;
+#voicePill{position:fixed;left:50%;top:62px;transform:translateX(-50%) translateY(-6px);z-index:9999;
   opacity:0;pointer-events:none;transition:none;max-width:min(560px,calc(100% - 130px));
   background:rgba(8,6,3,.92);border:1px solid rgba(89,210,255,.45);color:#cdefff;text-align:center;
   padding:7px 13px;border-radius:999px;font-size:12.5px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -310,7 +312,7 @@ console.warn( 'Scripts "build/three.js" and "build/three.min.js" are deprecated 
 (function(){
 'use strict';
 var D=window.__HALL_DATA;
-var APP={name:'مقام الحرف',credit:'من إنشاء حمدي خالد',repo:'maqam-al-harf',version:'1.0.0'};
+var APP={name:'مقام الحرف',credit:'من إنشاء حمدي خالد',repo:'maqam-al-harf',version:'1.0.14'};
 var NOV=D.novels, MOODS=D.moods, MAPD=D.map, GOV=D.gov, QUOTES=D.quotes;
 var AUDIO='https://seemoova-source.github.io/siraj-audio/reading/';
 var $=function(s){return document.querySelector(s)};
@@ -2048,10 +2050,11 @@ function clearNovelMood(){
 }
 
 function cyclePhase(){
-  phasePref = phasePref==='auto' ? 'day' : phasePref==='day' ? 'night' : 'auto';
+  var cur=phaseNow();
+  phasePref = (cur==='night') ? 'day' : 'night';
   sset('holo-phase-v1',phasePref);
   applyPhase(); drawPanel(); drawHover();
-  toast('الإضاءة: '+(phasePref==='auto'?('تلقائي — '+PHASE_AR[phaseNow()]):PHASE_AR[phasePref]));
+  toast('الإضاءة: '+PHASE_AR[phaseNow()]);
 }
 function burnFraction(){ return Math.min(1,usage.sec/3600/40); }
 function applyCandles(){
